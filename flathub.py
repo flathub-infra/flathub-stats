@@ -360,12 +360,6 @@ def parse_log(logname: str, cache: CommitCache, ignore_deltas=False):
                     os_version = f"{parts[0]};{parts[1]}"
 
             is_update = bool(is_delta or update_from)
-            if (
-                not is_update
-                and flatpak_version == "1.12.7"
-                and target_ref.startswith("app/org.darktable.Darktable/")
-            ):
-                continue
             download = (
                 commit,
                 date,
