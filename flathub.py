@@ -175,8 +175,32 @@ fastly_log_pat = (
     '"([^"]*)"\\s'  # update_from
     "(\\w+)"  # country
     '(?:\\s"([^"]*)")?'  # os_info (optional)
+    "(?:\\s(\\d+))?"
 )
 fastly_log_re = re.compile(fastly_log_pat)
+
+HOSTING_ASNS = {
+    "8068": "Microsoft",
+    "8069": "Microsoft",
+    "8075": "Microsoft",
+    "14618": "Amazon",
+    "16509": "Amazon",
+    "15169": "Google",
+    "19527": "Google",
+    "396178": "Google",
+    "396982": "Google",
+    "37963": "Alibaba",
+    "45102": "Alibaba",
+    "134963": "Alibaba",
+    "45090": "Tencent",
+    "132203": "Tencent",
+    "133478": "Tencent",
+    "137718": "ByteDance",
+    "150436": "ByteDance",
+    "396986": "ByteDance",
+    "38365": "Baidu",
+    "55967": "Baidu",
+}
 
 
 def deltaid_to_commit(deltaid: str) -> str | None:
@@ -360,6 +384,8 @@ def parse_log(logname: str, cache: CommitCache, ignore_deltas=False):
                     os_version = f"{parts[0]};{parts[1]}"
 
             is_update = bool(is_delta or update_from)
+            if not is_update and match.group(14) in HOSTING_ASNS:
+                continue
             if (
                 not is_update
                 and flatpak_version == "1.12.7"

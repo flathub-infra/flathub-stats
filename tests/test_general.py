@@ -164,3 +164,35 @@ def test_includes_valid_refs(tmp_path: Path) -> None:
     assert "org.mozilla.Firefox" in data["refs"]
     assert "org.freedesktop.Platform/23.08" in data["refs"]
     assert len(data["refs"]) == 2
+
+
+def test_skips_only_new_installs_from_hosting_asns(tmp_path: Path, monkeypatch) -> None:
+    def offline(url: str) -> None:
+        raise OSError
+
+    monkeypatch.setattr(flathub.urllib.request, "urlopen", offline)
+
+    def line(ref: str, asn: str, new: bool = True) -> str:
+        entry = _create_log_line(ref).rstrip("\n") + f"{asn}\n"
+        return entry.replace("A" * 43 + "-", "") if new else entry
+
+    app = "app/org.mozilla.firefox/x86_64/stable"
+    runtime = "runtime/org.gnome.Sdk/x86_64/49"
+    test_log = tmp_path / "test-asns.log"
+    test_log.write_text(
+        line(app, " 8075")
+        + line(runtime, " 8075")
+        + line(app, " 8075", new=False)
+        + line(app, " 3320")
+        + line(runtime, "")
+        + line(app, " (null)")
+    )
+
+    downloads = flathub.parse_log(str(test_log), flathub.CommitCache({}))
+
+    assert [(d[flathub.REF], d[flathub.IS_UPDATE]) for d in downloads] == [
+        (app, True),
+        (app, False),
+        (runtime, False),
+        (app, False),
+    ]
